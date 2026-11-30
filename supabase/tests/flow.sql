@@ -58,4 +58,18 @@ reset role;
 set role anon;
 select public.plan_version((select code from old)) is null as old_code_dead;
 reset role;
+-- zapytania, które robi aplikacja po zalogowaniu (jak w Supabase: bez domyślnych grantów)
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b', 'aal2');
+set role authenticated;
+select count(*) = 1 as own_profile from public.editors;
+select count(*) >= 1 as own_programs from public.programs;
+select count(*) >= 1 as own_plans from public.plans;
+select count(*) >= 1 as editor_list from public.program_editor_list((select id from public.programs limit 1));
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+set role authenticated;
+select count(*) = 2 as admin_sees_all from public.editors;
+update public.editors set require_mfa = false where email = 'opiekun@x.pl';
+reset role;
+
 \echo FLOW_OK

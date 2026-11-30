@@ -5,7 +5,8 @@
 -- Opiekun z włączonym 2FA musi mieć sesję potwierdzoną kodem (aal2), żeby
 -- publikować, zmieniać kod kierunku i zarządzać opiekunami.
 
-create extension if not exists pgcrypto;
+-- Bez rozszerzeń: gen_random_uuid() jest w samym Postgresie (13+), a w Supabase
+-- pgcrypto leży w schemacie extensions, poza search_path funkcji.
 
 -- ---------------------------------------------------------------- tabele
 
@@ -89,10 +90,11 @@ $$;
 
 -- Kod bez mylących się znaków (bez 0/O, 1/I/L).
 create or replace function public.new_code_suffix() returns text
-language plpgsql volatile as $$
+language plpgsql volatile set search_path = pg_catalog as $$
 declare
   alphabet constant text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-  b bytea := gen_random_bytes(4);
+  -- pierwsze 4 bajty UUID v4 są w pełni losowe (kryptograficzny generator)
+  b bytea := substring(uuid_send(gen_random_uuid()) from 1 for 4);
   s text := '';
 begin
   for i in 0..3 loop
