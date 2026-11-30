@@ -7,7 +7,7 @@ import '../../data/backend.dart';
 import '../common/brand.dart';
 import 'editor_home.dart';
 
-/// Wejście do panelu opiekuna: logowanie kodem z e-maila, potem 2FA (jeśli włączone).
+/// Wejście do panelu opiekuna: logowanie e-mailem i hasłem, potem 2FA (jeśli włączone).
 class EditorGate extends StatefulWidget {
   const EditorGate({super.key});
 
@@ -55,8 +55,6 @@ class _EditorGateState extends State<EditorGate> {
   }
 }
 
-enum _Mode { password, signUp, code }
-
 class _EmailLogin extends StatefulWidget {
   const _EmailLogin();
   @override
@@ -66,65 +64,31 @@ class _EmailLogin extends StatefulWidget {
 class _EmailLoginState extends State<_EmailLogin> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _code = TextEditingController();
-  _Mode _mode = _Mode.password;
-  bool _codeSent = false;
   bool _busy = false;
   String? _error;
-  String? _info;
 
-  Future<void> _run(Future<void> Function() f) async {
+  Future<void> _submit() async {
+    final email = _email.text.trim();
+    if (!email.contains('@') || _password.text.isEmpty) {
+      setState(() => _error = 'Wpisz e-mail i hasło.');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
-      _info = null;
     });
     try {
-      await f();
-    } catch (e) {
-      _error = e.toString();
+      await Backend.instance.signInWithPassword(email, _password.text);
+    } catch (_) {
+      _error = 'Nieprawidłowy e-mail lub hasło.';
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _submit() => _run(() async {
-    final b = Backend.instance;
-    final email = _email.text.trim();
-    if (!email.contains('@')) throw BackendException('Podaj adres e-mail.');
-    switch (_mode) {
-      case _Mode.password:
-        await b.signInWithPassword(email, _password.text);
-      case _Mode.signUp:
-        if (_password.text.length < 10) throw BackendException('Hasło musi mieć co najmniej 10 znaków.');
-        final loggedIn = await b.signUp(email, _password.text);
-        if (!loggedIn) {
-          _info = 'Konto utworzone. Potwierdź adres linkiem z e-maila, a potem zaloguj się hasłem.';
-          _mode = _Mode.password;
-        }
-      case _Mode.code:
-        if (!_codeSent) {
-          await b.sendLoginCode(email);
-          _codeSent = true;
-        } else {
-          await b.verifyLoginCode(email, _code.text);
-        }
-    }
-  });
-
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final title = switch (_mode) {
-      _Mode.password => 'Zaloguj się',
-      _Mode.signUp => 'Załóż konto opiekuna',
-      _Mode.code => _codeSent ? 'Wpisz kod z e-maila' : 'Zaloguj się kodem z e-maila',
-    };
-    final hint = switch (_mode) {
-      _Mode.password => 'Panel do wgrywania i publikowania planu kierunku.',
-      _Mode.signUp => 'Nowe konto musi zatwierdzić administrator quad. Do tego czasu nie utworzysz kierunku.',
-      _Mode.code => _codeSent ? 'Wysłaliśmy 6-cyfrowy kod na ${_email.text.trim()}.' : 'Wymaga skonfigurowanej poczty (SMTP) w Supabase.',
-    };
     return Scaffold(
       appBar: AppBar(title: const Text('Panel opiekuna')),
       body: Constrained(
@@ -135,71 +99,29 @@ class _EmailLoginState extends State<_EmailLogin> {
             children: [
               const QuadWordmark(size: 26),
               const SizedBox(height: 24),
-              Text(title, style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+              Text('Zaloguj się', style: t.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),
-              Text(hint, style: TextStyle(color: t.colorScheme.onSurfaceVariant)),
+              Text('Panel do wgrywania i publikowania planu kierunku.', style: TextStyle(color: t.colorScheme.onSurfaceVariant)),
               const SizedBox(height: 20),
-              if (!(_mode == _Mode.code && _codeSent))
-                TextField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'E-mail'),
-                ),
-              if (_mode != _Mode.code) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _password,
-                  obscureText: true,
-                  autofillHints: [_mode == _Mode.signUp ? AutofillHints.newPassword : AutofillHints.password],
-                  decoration: InputDecoration(labelText: 'Hasło', helperText: _mode == _Mode.signUp ? 'co najmniej 10 znaków' : null),
-                  onSubmitted: (_) => _submit(),
-                ),
-              ],
-              if (_mode == _Mode.code && _codeSent)
-                TextField(
-                  controller: _code,
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  style: const TextStyle(fontSize: 22, letterSpacing: 6, fontWeight: FontWeight.w600),
-                  decoration: const InputDecoration(labelText: 'Kod z e-maila'),
-                  onSubmitted: (_) => _submit(),
-                ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(_error!, style: TextStyle(color: t.colorScheme.error)),
-                ),
-              if (_info != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(_info!, style: TextStyle(color: t.colorScheme.primary)),
-                ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _busy ? null : _submit,
-                child: Text(switch (_mode) {
-                  _Mode.password => 'Zaloguj',
-                  _Mode.signUp => 'Załóż konto',
-                  _Mode.code => _codeSent ? 'Zaloguj' : 'Wyślij kod',
-                }),
+              TextField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                decoration: const InputDecoration(labelText: 'E-mail'),
               ),
-              const SizedBox(height: 8),
-              if (_mode != _Mode.signUp)
-                TextButton(onPressed: () => setState(() => _mode = _Mode.signUp), child: const Text('Nie masz konta? Załóż je')),
-              if (_mode != _Mode.password)
-                TextButton(
-                  onPressed: () => setState(() {
-                    _mode = _Mode.password;
-                    _codeSent = false;
-                  }),
-                  child: const Text('Mam konto, zaloguj hasłem'),
-                ),
-              if (_mode != _Mode.code)
-                TextButton(onPressed: () => setState(() => _mode = _Mode.code), child: const Text('Zaloguj kodem z e-maila')),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _password,
+                obscureText: true,
+                autofillHints: const [AutofillHints.password],
+                decoration: InputDecoration(labelText: 'Hasło', errorText: _error),
+                onSubmitted: (_) => _submit(),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: _busy ? null : _submit, child: const Text('Zaloguj')),
+              const SizedBox(height: 16),
               Text(
-                'Nie pamiętasz hasła? Poproś administratora quad o reset.',
+                'Konta opiekunów zakłada administrator quad. Nie pamiętasz hasła? Poproś go o reset.',
                 style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
               ),
             ],

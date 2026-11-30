@@ -108,21 +108,8 @@ class Backend {
 
   User? get user => _ready ? client.auth.currentUser : null;
 
-  Future<void> sendLoginCode(String email) =>
-      _guard(() => client.auth.signInWithOtp(email: email.trim(), shouldCreateUser: true));
-
-  Future<void> verifyLoginCode(String email, String code) =>
-      _guard(() => client.auth.verifyOTP(email: email.trim(), token: code.trim(), type: OtpType.email));
-
   Future<void> signInWithPassword(String email, String password) =>
       _guard(() => client.auth.signInWithPassword(email: email.trim(), password: password));
-
-  /// Nowe konto opiekuna. Gdy w Supabase wyłączone jest „Confirm email”,
-  /// od razu jest zalogowane; konto i tak czeka na zatwierdzenie przez administratora.
-  Future<bool> signUp(String email, String password) async {
-    final r = await _guard(() => client.auth.signUp(email: email.trim(), password: password));
-    return r.session != null;
-  }
 
   Future<void> changePassword(String password) =>
       _guard(() => client.auth.updateUser(UserAttributes(password: password)));

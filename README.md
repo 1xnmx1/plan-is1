@@ -56,7 +56,7 @@
 
 ## Dla opiekunów planu
 
-1. „Dla opiekunów planu” → „Załóż konto” (e-mail i hasło). Nowe konto zatwierdza administrator.
+1. „Dla opiekunów planu” → logowanie e-mailem i hasłem. Konta opiekunów zakłada administrator w Supabase, a zatwierdza w panelu.
 2. „Nowy kierunek” → dostajesz kod kierunku i kod QR dla studentów.
 3. „Wgraj plan (xlsx)” → podgląd grup, ostrzeżenia, start semestru, przerwy, dokładne daty końca zajęć typu „T7.5” → „Opublikuj”.
 
@@ -86,7 +86,7 @@ flutter test                              # z prawdziwym planem: QUAD_XLSX=plan.
 flutter run --dart-define=SUPABASE_URL=https://xxxx.supabase.co --dart-define=SUPABASE_ANON_KEY=<klucz publishable>
 ```
 
-**Serwer:** projekt Supabase (plan Free) → SQL Editor → uruchom `supabase/migrations/20261130000000_init.sql` → Authentication → Sign In / Providers → Email: wyłącz „Confirm email” (wbudowana poczta Supabase wysyła maile tylko do członków zespołu; logowanie kodem z e-maila działa dopiero z własnym SMTP) → sekrety repozytorium `SUPABASE_URL` i `SUPABASE_ANON_KEY`. Pierwsze konto w panelu opiekuna zostaje administratorem. Reset 2FA po zgubieniu telefonu albo zapomniane hasło: Supabase → Authentication → Users → wybierz konto (usuń czynnik MFA albo ustaw nowe hasło).
+**Serwer:** projekt Supabase (plan Free) → SQL Editor → uruchom `supabase/migrations/20261130000000_init.sql` → Authentication → Sign In / Providers: wyłącz „Allow new users to sign up” → Authentication → Users → Add user (zaznacz „Auto Confirm User”) → sekrety repozytorium `SUPABASE_URL` i `SUPABASE_ANON_KEY`. Pierwsze utworzone konto zostaje administratorem. Reset 2FA po zgubieniu telefonu albo zapomniane hasło: Supabase → Authentication → Users → wybierz konto (usuń czynnik MFA albo ustaw nowe hasło).
 
 **Wydania:** tag `v*` buduje wszystkie platformy i tworzy GitHub Release; push do `main` publikuje wersję web na GitHub Pages.
 
