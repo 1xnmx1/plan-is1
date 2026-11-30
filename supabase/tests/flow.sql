@@ -1,6 +1,5 @@
 -- Scenariusz: administrator, opiekun, 2FA, publikacja, kod, student bez konta.
 \set ON_ERROR_STOP 1
-grant all on all tables in schema public to anon, authenticated;
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a', 'admin@x.pl');
 insert into auth.users values ('00000000-0000-0000-0000-00000000000b', 'opiekun@x.pl');
 select email, approved, is_admin from public.editors order by email;
@@ -37,7 +36,8 @@ set role anon;
 select public.plan_version((select lower(replace(code, '-', '')) from p)) as student_version;
 select (public.get_plan((select code from p)) ->> 'version') as get_plan_version;
 select public.plan_version('XX-0000') is null as bad_code_null;
-do $$ begin perform 1 from public.programs; if found then raise exception 'BŁĄD: anon widzi programs'; end if; end $$;
+do $$ begin perform 1 from public.programs; if found then raise exception 'BŁĄD: anon widzi programs'; end if;
+  exception when insufficient_privilege then raise notice 'OK: anon nie ma dostępu do programs'; end $$;
 reset role;
 
 -- 2FA: po włączeniu sesja aal1 nie może publikować, aal2 może

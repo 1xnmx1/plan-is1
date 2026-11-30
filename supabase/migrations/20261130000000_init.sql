@@ -281,3 +281,10 @@ grant execute on function public.create_program, public.rotate_code, public.publ
   public.add_editor, public.remove_editor, public.program_editor_list to authenticated;
 grant execute on function public.plan_version(text), public.get_plan(text) to anon, authenticated;
 revoke all on function public.new_code_suffix() from public, anon, authenticated;
+
+-- Uprawnienia do tabel (nowe projekty Supabase nie nadają ich domyślnie).
+-- Co kto widzi, i tak pilnują reguły RLS powyżej.
+grant usage on schema public to anon, authenticated;
+grant select on public.editors, public.programs, public.program_editors, public.plans, public.drafts to authenticated;
+grant update (approved, require_mfa) on public.editors to authenticated;
+grant insert, update on public.drafts to authenticated;
