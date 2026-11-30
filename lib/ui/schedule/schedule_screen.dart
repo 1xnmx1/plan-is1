@@ -329,6 +329,7 @@ class _DayList extends StatelessWidget {
     for (final d in dates) {
       children.add(DayColumn(schedule: schedule, date: d, now: now, showHeading: dates.length > 1, showSkipped: showSkipped));
     }
+    children.add(PlanFooter(plan: schedule.plan));
     return Constrained(
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -364,6 +365,7 @@ class _WeekGrid extends StatelessWidget {
               ),
             ),
         ]),
+        PlanFooter(plan: schedule.plan),
       ],
     );
   }

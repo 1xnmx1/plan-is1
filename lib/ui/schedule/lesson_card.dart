@@ -85,10 +85,10 @@ class DayColumn extends StatelessWidget {
       }
       if (prev != null && e.status.visible && prev.status.visible) {
         final gap = l.start - prev.lesson.end;
-        if (gap >= 30 && !compact) {
+        if (gap >= 5 && !compact) {
           children.add(Padding(
-            padding: const EdgeInsets.only(left: 62, bottom: 8),
-            child: Text('przerwa ${durationLabel(gap)}', style: TextStyle(fontSize: 12, color: s.onSurfaceVariant)),
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text('przerwa ${durationLabel(gap)}', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: s.onSurfaceVariant)),
           ));
         }
       }
@@ -113,7 +113,7 @@ class NowLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: EdgeInsets.only(left: compact ? 0 : 62, bottom: 10),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(children: [
         Text(time, style: TextStyle(color: o, fontSize: 12, fontWeight: FontWeight.w600, fontFeatures: tabular)),
         const SizedBox(width: 8),
@@ -134,69 +134,58 @@ class LessonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final l = entry.lesson;
-    final c = typeColor(l.type);
     final skipped = !entry.status.visible;
-    final card = Container(
-      decoration: BoxDecoration(
-        color: QuadColors.cardTint(c, s.surface),
-        borderRadius: BorderRadius.circular(12),
-        border: live ? Border.all(color: s.primary, width: 1.5) : null,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Container(width: 4, color: c),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(11, 9, 11, 10),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (compact)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: Text('${formatHm(l.start)}–${formatHm(l.end)}',
-                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, fontFeatures: tabular)),
-                    ),
-                  Text(l.subject, style: TextStyle(fontWeight: FontWeight.w600, height: 1.3, fontSize: compact ? 14 : 15.5)),
-                  const SizedBox(height: 2),
-                  Text([l.type.label, if (l.room.isNotEmpty) l.room].join(' · '),
-                      style: TextStyle(color: s.onSurfaceVariant, fontSize: 13)),
-                  if (!compact && l.teachers.isNotEmpty)
-                    Text(l.teachers.join(', '), style: TextStyle(color: s.onSurfaceVariant, fontSize: 12.5)),
-                  if (live || entry.status == LessonStatus.uncertain || skipped || l.weeksLabel != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Wrap(spacing: 6, runSpacing: 4, children: [
-                        if (live) const _Pill(text: 'Teraz', filled: true),
-                        if (entry.status == LessonStatus.uncertain) const UncertainChip(),
-                        if (skipped) const _Pill(text: 'nie w tym tygodniu'),
-                        if (l.weeksLabel != null) _Pill(text: weeksText(l)),
-                      ]),
-                    ),
-                ]),
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
+    const mono = TextStyle(fontFamily: 'monospace', fontFamilyFallback: ['Menlo', 'Consolas', 'Courier New'], fontFeatures: tabular);
 
-    final body = compact
-        ? card
-        : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(
-              width: 52,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 9),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(formatHm(l.start), style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: tabular)),
-                  Text(formatHm(l.end), style: TextStyle(fontSize: 12, color: s.onSurfaceVariant, fontFeatures: tabular)),
-                ]),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(child: card),
-          ]);
+    final details = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        TypeBadge(type: l.type, short: true),
+        if (live) const _Pill(text: 'TERAZ', filled: true),
+        if (entry.status == LessonStatus.uncertain) const UncertainChip(),
+        if (skipped) const _Pill(text: 'nie w tym tygodniu'),
+        if (l.weeksLabel != null) _Pill(text: weeksText(l)),
+      ]),
+      SizedBox(height: compact ? 6 : 8),
+      Text(l.subject, style: TextStyle(fontWeight: FontWeight.w700, height: 1.25, fontSize: compact ? 14 : 16.5)),
+      if (l.room.isNotEmpty || l.teachers.isNotEmpty) ...[
+        SizedBox(height: compact ? 4 : 6),
+        Wrap(spacing: 12, runSpacing: 2, children: [
+          if (l.room.isNotEmpty) Text(l.room, style: TextStyle(fontWeight: FontWeight.w600, fontSize: compact ? 12.5 : 13.5)),
+          if (!compact)
+            for (final t in l.teachers) Text(t, style: TextStyle(color: s.onSurfaceVariant, fontSize: 13.5)),
+        ]),
+      ],
+    ]);
+
+    final times = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(formatHm(l.start), style: mono.copyWith(fontWeight: FontWeight.w700, fontSize: compact ? 13 : 16)),
+      const SizedBox(height: 2),
+      Text(formatHm(l.end), style: mono.copyWith(color: s.onSurfaceVariant, fontSize: compact ? 12 : 14)),
+      if (!compact) ...[
+        const SizedBox(height: 6),
+        Text(durationLabel(l.duration), style: TextStyle(color: s.onSurfaceVariant, fontSize: 11.5)),
+      ],
+    ]);
+
+    final card = Container(
+      padding: EdgeInsets.all(compact ? 10 : 14),
+      decoration: BoxDecoration(
+        color: s.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: live ? s.primary : s.outline, width: live ? 1.5 : 1),
+      ),
+      child: compact
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${formatHm(l.start)}–${formatHm(l.end)}', style: mono.copyWith(fontWeight: FontWeight.w700, fontSize: 12.5)),
+              const SizedBox(height: 6),
+              details,
+            ])
+          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(width: 66, child: times),
+              const SizedBox(width: 6),
+              Expanded(child: details),
+            ]),
+    );
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -204,9 +193,70 @@ class LessonCard extends StatelessWidget {
         opacity: skipped ? 0.4 : (past ? 0.55 : 1),
         child: Semantics(
           button: true,
-          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => showLessonDetails(context, entry), child: body),
+          child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => showLessonDetails(context, entry), child: card),
         ),
       ),
+    );
+  }
+}
+
+/// Obramowana plakietka typu zajęć, np. WYKŁAD.
+class TypeBadge extends StatelessWidget {
+  const TypeBadge({super.key, required this.type, this.short = false});
+  final LessonType type;
+
+  /// „LAB” zamiast „LABORATORIUM” na karcie zajęć.
+  final bool short;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = typeColor(type);
+    final text = short && type == LessonType.lab ? 'LAB' : type.label.toUpperCase();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: c, width: 1.2),
+      ),
+      child: Text(text, style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6)),
+    );
+  }
+}
+
+/// Stopka pod planem: legenda, objaśnienie tygodni, data aktualizacji, autorzy.
+class PlanFooter extends StatelessWidget {
+  const PlanFooter({super.key, required this.plan});
+  final Plan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final small = TextStyle(color: s.onSurfaceVariant, fontSize: 12.5, height: 1.4);
+    final types = {for (final g in plan.groups) for (final l in g.lessons) l.type};
+    final legend = [for (final t in LessonType.values) if (types.contains(t)) t];
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Divider(color: s.outline, height: 1),
+        const SizedBox(height: 16),
+        Wrap(spacing: 6, runSpacing: 6, children: [for (final t in legend) TypeBadge(type: t)]),
+        const SizedBox(height: 10),
+        Text('„Tyg. 1–9” oznacza, że zajęcia odbywają się tylko w tych tygodniach semestru.', style: small),
+        const SizedBox(height: 8),
+        Text(
+          '${plan.updated == null ? '' : 'Ostatnia aktualizacja: ${dmy(plan.updated!.toLocal())}. '}Zawsze sprawdzaj zmiany w oficjalnym planie.',
+          style: small,
+        ),
+        const SizedBox(height: 14),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('AUTHORS:', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, letterSpacing: 0.6, color: s.onSurface)),
+            Text('E0sy, 1xnmx1', style: small),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -214,7 +264,7 @@ class LessonCard extends StatelessWidget {
 String weeksText(Lesson l) {
   final w = l.weeks;
   if (w == null) return l.weeksLabel ?? '';
-  final range = w.from == w.to ? 'tyg. ${w.from}' : 'tyg. ${w.from}–${w.lastPartial ? '${w.to - 1},5' : w.to}';
+  final range = w.from == w.to ? 'Tyg. ${w.from}' : 'Tyg. ${w.from}–${w.lastPartial ? '${w.to - 1},5' : w.to}';
   return w.count == null ? range : '$range · ${w.count} spotkań';
 }
 
