@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../app.dart';
+import '../../data/backend.dart';
 import '../../data/local_store.dart';
 import '../../services/notifications.dart';
 import '../common/brand.dart';
@@ -160,7 +161,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
             ],
             section('Inne'),
-            if (app.backend.enabled)
+            if (app.backend.enabled || BackendConfig.configured)
               ListTile(
                 leading: const Icon(Icons.admin_panel_settings_outlined),
                 title: const Text('Dla opiekunów planu'),

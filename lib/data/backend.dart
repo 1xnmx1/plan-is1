@@ -6,8 +6,25 @@ import '../core/models.dart';
 /// flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUPABASE_ANON_KEY=...
 /// Klucz „anon” jest publiczny z założenia; dostęp pilnują reguły w bazie.
 class BackendConfig {
-  static const url = String.fromEnvironment('SUPABASE_URL');
-  static const anonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const _rawUrl = String.fromEnvironment('SUPABASE_URL');
+  static const _rawKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+
+  /// Adres projektu w postaci https://xxxx.supabase.co, nawet gdy w sekrecie
+  /// jest spacja, brak https:// albo doklejone /rest/v1.
+  static String get url => normalizeUrl(_rawUrl);
+  static String get anonKey => _rawKey.trim().replaceAll('"', '').replaceAll("'", '');
+
+  static String normalizeUrl(String raw) {
+    var u = raw.trim().replaceAll('"', '').replaceAll("'", '');
+    if (u.isEmpty) return u;
+    if (!u.startsWith(RegExp('https?://'))) u = 'https://$u';
+    u = u.replaceFirst(RegExp(r'/(rest|auth)/v1.*$'), '');
+    while (u.endsWith('/')) {
+      u = u.substring(0, u.length - 1);
+    }
+    return u;
+  }
+
   static bool get configured => url.isNotEmpty && anonKey.isNotEmpty;
 }
 
@@ -34,10 +51,19 @@ class Backend {
   bool _ready = false;
   bool get enabled => _ready;
 
+  /// Powód, dla którego połączenie z serwerem się nie udało (do pokazania opiekunowi).
+  String? initError;
+
   Future<void> init() async {
     if (!BackendConfig.configured || _ready) return;
-    await Supabase.initialize(url: BackendConfig.url, publishableKey: BackendConfig.anonKey);
-    _ready = true;
+    try {
+      await Supabase.initialize(url: BackendConfig.url, publishableKey: BackendConfig.anonKey);
+      _ready = true;
+      initError = null;
+    } catch (e) {
+      initError = '$e';
+      rethrow;
+    }
   }
 
   SupabaseClient get client {

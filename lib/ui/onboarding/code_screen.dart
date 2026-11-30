@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import '../../core/models.dart';
+import '../../data/backend.dart';
 import '../common/brand.dart';
 import '../common/dates.dart';
 import '../editor/editor_gate.dart';
@@ -30,6 +31,10 @@ class _CodeScreenState extends State<CodeScreen> {
   }
 
   Future<void> _submit() async {
+    if (_ctrl.text.trim().isEmpty) {
+      setState(() => _error = null);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -117,7 +122,7 @@ class _CodeScreenState extends State<CodeScreen> {
               const SizedBox(height: 6),
               Text('Plan z pliku działa tylko na tym urządzeniu i nie aktualizuje się sam.',
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-              if (app.backend.enabled) ...[
+              if (app.backend.enabled || BackendConfig.configured) ...[
                 const SizedBox(height: 32),
                 Center(
                   child: TextButton(

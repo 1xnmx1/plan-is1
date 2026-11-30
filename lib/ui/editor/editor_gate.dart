@@ -36,8 +36,16 @@ class _EditorGateState extends State<EditorGate> {
     if (!b.enabled) {
       return Scaffold(
         appBar: AppBar(title: const Text('Panel opiekuna')),
-        body: const Center(
-          child: Padding(padding: EdgeInsets.all(24), child: Text('Ta wersja aplikacji nie ma połączenia z serwerem.')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              BackendConfig.configured
+                  ? 'Nie udało się połączyć z serwerem quad (${BackendConfig.url}).\n${b.initError ?? ''}'
+                  : 'Ta wersja aplikacji nie ma połączenia z serwerem.',
+              textAlign: TextAlign.center,
+            ),
+          ),
         ),
       );
     }
