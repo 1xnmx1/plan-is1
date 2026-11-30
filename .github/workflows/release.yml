@@ -1,0 +1,101 @@
+name: Wydanie
+
+# Uruchamia się po wypchnięciu tagu, np. v1.0.0. Buduje wszystkie platformy
+# i dokłada pliki do jednego GitHub Release.
+# Adres serwera podaj w Settings → Secrets and variables → Actions:
+#   SUPABASE_URL, SUPABASE_ANON_KEY (klucz publiczny „anon”/„publishable”).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.50.1
+  DEFINES: >-
+    --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+    --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
+      - run: flutter build apk --release ${{ env.DEFINES }}
+      - run: mv build/app/outputs/flutter-apk/app-release.apk quad-android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: quad-android.apk }
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
+      - run: flutter build windows --release ${{ env.DEFINES }}
+      - run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath quad-windows.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: quad-windows.zip }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libnotify-dev
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
+      - run: flutter build linux --release ${{ env.DEFINES }}
+      - run: tar -czf quad-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: quad-linux-x64.tar.gz }
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
+      - run: flutter build macos --release ${{ env.DEFINES }}
+      - run: ditto -c -k --keepParent build/macos/Build/Products/Release/quad.app quad-macos.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: macos, path: quad-macos.zip }
+
+  ios:
+    # Bez konta Apple Developer powstaje tylko niepodpisana kompilacja kontrolna.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
+      - run: flutter build ios --release --no-codesign ${{ env.DEFINES }}
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
+      - run: flutter build web --release ${{ env.DEFINES }}
+      - run: tar -czf quad-web.tar.gz -C build/web .
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: quad-web.tar.gz }
+
+  release:
+    needs: [android, windows, linux, macos, web]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
