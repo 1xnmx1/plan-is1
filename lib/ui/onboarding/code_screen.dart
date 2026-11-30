@@ -122,12 +122,19 @@ class _CodeScreenState extends State<CodeScreen> {
               const SizedBox(height: 6),
               Text('Plan z pliku działa tylko na tym urządzeniu i nie aktualizuje się sam.',
                   style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-              if (app.backend.enabled || BackendConfig.configured) ...[
+              ...[
                 const SizedBox(height: 32),
                 Center(
                   child: TextButton(
                     onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EditorGate())),
                     child: const Text('Dla opiekunów planu'),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: Text(
+                    'quad ${BackendConfig.build} · serwer: ${app.backend.enabled ? 'połączony' : BackendConfig.configured ? 'błąd połączenia' : 'brak konfiguracji'}',
+                    style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant),
                   ),
                 ),
               ],

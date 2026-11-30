@@ -25,6 +25,7 @@ class BackendConfig {
     return u;
   }
 
+  static const build = String.fromEnvironment('QUAD_BUILD', defaultValue: 'dev');
   static bool get configured => url.isNotEmpty && anonKey.isNotEmpty;
 }
 
